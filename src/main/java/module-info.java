@@ -7,4 +7,5 @@ module de.thkoeln.swp.wawi.adminsteuerung {
 
     exports de.thkoeln.swp.wawi.adminsteuerung.impl;
     uses de.thkoeln.swp.wawi.datenhaltungapi.ILagerService;
+    uses de.thkoeln.swp.wawi.datenhaltungapi.ICRUDProdukt;
 }

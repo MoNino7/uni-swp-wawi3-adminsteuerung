@@ -85,6 +85,19 @@ public class ILagerSteuerungImpl implements ILagerSteuerung {
         return Collections.emptyList();
     }
 
+    /**
+     * Wandelt eine Liste von {@link Lagerverkehr}-Entitäten aus dem Datenbankmodell
+     * in eine Liste von {@link LagerverkehrGrenz}-Objekten für die Steuerungsschicht um.
+     * <p>
+     * Dabei werden grundlegende Eigenschaften wie ID, Datum, Status sowie zugehörige
+     * {@link EinlieferungGrenz}, {@link BestellungGrenz} und {@link LagerGrenz} übernommen.
+     * </p>
+     *
+     * @param entities Die Liste von {@link Lagerverkehr}-Objekten aus dem Datenbankmodell
+     * @return Eine konvertierte Liste von {@link LagerverkehrGrenz}-Objekten
+     */
+
+
     private List<LagerverkehrGrenz> convertToGrenzList(List<Lagerverkehr> entities) {
         List<LagerverkehrGrenz> result = new ArrayList<>();
         for (Lagerverkehr v : entities) {
@@ -97,7 +110,31 @@ public class ILagerSteuerungImpl implements ILagerSteuerung {
                 EinlieferungGrenz eg = new EinlieferungGrenz();
                 eg.setEinlieferungId(v.getEinlieferung().getEinlieferungId());
                 eg.setGesamtpreis(v.getEinlieferung().getGesamtpreis());
-                result.add(g);
+
+                List<Lieferposition> lpList = v.getEinlieferung().getLieferpositionList();
+                if (lpList != null && !lpList.isEmpty()) {
+                    List<LieferpositionGrenz> lpGrenzList = new ArrayList<>();
+                    for (Lieferposition lp : lpList) {
+                        LieferpositionGrenz gPos = new LieferpositionGrenz();
+                        gPos.setLieferpositionId(lp.getLieferPositionId());
+                        gPos.setAnzahl(lp.getAnzahl());
+                        gPos.setKaufpreis(lp.getKaufpreis());
+
+                        if (lp.getProdukt() != null) {
+                            ProduktGrenz p = new ProduktGrenz();
+                            p.setProduktId(lp.getProdukt().getProduktId());
+                            p.setName(lp.getProdukt().getName());
+                            p.setBeschreibung(lp.getProdukt().getBeschreibung());
+                            gPos.setProduktGrenz(p);
+                            gPos.setProduktName(p.getName());
+                            gPos.setProduktBeschreibung(p.getBeschreibung());
+                        }
+
+                        lpGrenzList.add(gPos);
+                    }
+                    eg.setLieferpositionenGrenz(lpGrenzList);
+                }
+
                 g.setEinlieferungGrenz(eg);
             }
 
@@ -105,6 +142,30 @@ public class ILagerSteuerungImpl implements ILagerSteuerung {
                 BestellungGrenz bg = new BestellungGrenz();
                 bg.setBestellungId(v.getBestellung().getBestellungId());
                 bg.setGesamtnetto(v.getBestellung().getGesamtnetto());
+
+                List<Bestellposition> bpList = v.getBestellung().getBestellpositionList();
+                if (bpList != null && !bpList.isEmpty()) {
+                    List<BestellpositionGrenz> bpGrenzList = new ArrayList<>();
+                    for (Bestellposition bp : bpList) {
+                        BestellpositionGrenz gPos = new BestellpositionGrenz();
+                        gPos.setBestellpositionId(bp.getBestellpositionId());
+                        gPos.setAnzahl(bp.getAnzahl());
+
+                        if (bp.getProdukt() != null) {
+                            ProduktGrenz p = new ProduktGrenz();
+                            p.setProduktId(bp.getProdukt().getProduktId());
+                            p.setName(bp.getProdukt().getName());
+                            p.setBeschreibung(bp.getProdukt().getBeschreibung());
+                            gPos.setProduktGrenz(p);
+                            gPos.setProduktName(p.getName());
+                            gPos.setProduktBeschreibung(p.getBeschreibung());
+                        }
+
+                        bpGrenzList.add(gPos);
+                    }
+                    bg.setBestellpositionGrenzList(bpGrenzList);
+                }
+
                 g.setBestellungGrenz(bg);
             }
 

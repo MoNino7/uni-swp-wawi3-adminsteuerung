@@ -4,6 +4,8 @@ import de.thkoeln.swp.wawi.datenhaltungapi.ILagerService;
 import de.thkoeln.swp.wawi.steuerungapi.admin.IEinlieferungSteuerung;
 import de.thkoeln.swp.wawi.steuerungapi.grenz.EinlieferungGrenz;
 import de.thkoeln.swp.wawi.steuerungapi.grenz.LieferantGrenz;
+import de.thkoeln.swp.wawi.steuerungapi.grenz.LieferpositionGrenz;
+import de.thkoeln.swp.wawi.steuerungapi.grenz.ProduktGrenz;
 import de.thkoeln.swp.wawi.wawidbmodel.entities.Einlieferung;
 import de.thkoeln.swp.wawi.wawidbmodel.entities.Lieferant;
 import de.thkoeln.swp.wawi.wawidbmodel.impl.IDatabaseImpl;
@@ -102,11 +104,25 @@ public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
         return konvertiereZuGrenz(e);
     }
 
+    /**
+     * Wandelt eine {@link Einlieferung}-Entity aus dem Datenbankmodell in ein {@link EinlieferungGrenz}-Objekt um.
+     * <p>
+     * Überträgt dabei relevante Felder wie ID, Erstellungsdatum, Gesamtpreis, Lieferant sowie zugehörige Lieferpositionen.
+     * Falls Lieferpositionen vorhanden sind, werden diese ebenfalls in {@link LieferpositionGrenz}-Objekte überführt.
+     * </p>
+     *
+     * @param entity Die zu konvertierende Einlieferung aus dem Datenbankmodell
+     * @return Ein entsprechendes {@link EinlieferungGrenz}-Objekt oder {@code null}, wenn die Eingabe {@code null} ist
+     */
+
+
     private EinlieferungGrenz konvertiereZuGrenz(Einlieferung entity) {
         if (entity == null) return null;
 
         Lieferant lieferant = entity.getLieferant();
-        LieferantGrenz lieferantGrenz = (lieferant != null) ? new LieferantGrenz(lieferant.getLieferantId()) : null;
+        LieferantGrenz lieferantGrenz = (lieferant != null)
+            ? new LieferantGrenz(lieferant.getLieferantId())
+            : null;
 
         EinlieferungGrenz grenz = new EinlieferungGrenz();
         grenz.setEinlieferungId(entity.getEinlieferungId());

@@ -14,6 +14,26 @@ import java.lang.module.FindException;
 import java.time.LocalDate;
 import java.util.*;
 
+/**
+ * Diese Klasse implementiert das Interface {@link IEinlieferungSteuerung}
+ * und stellt zentrale Funktionen zur Verwaltung von Einlieferungen bereit.
+ *
+ * Hauptfunktionen dieser Steuerung sind:
+ * <ul>
+ *     <li>Abfrage aller vorhandenen Einlieferungen</li>
+ *     <li>Filterung nach Einlieferungen innerhalb eines bestimmten Datumsbereichs</li>
+ *     <li>Gezielte Suche nach Einlieferungen anhand ihrer ID</li>
+ * </ul>
+ *
+ * Die Daten werden über das Interface {@link ILagerService} aus der Datenhaltung geladen.
+ * Das Setzen des EntityManagers erfolgt automatisch beim Laden des Services.
+ *
+ * Zuständigkeitsbereich gemäß Anforderung: <b>/LF130/</b>
+ *
+ * @author Mohamad Nour Hallak
+ * @version 1.0
+ */
+
 public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
 
     private final EntityManager em;
@@ -31,7 +51,13 @@ public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
             throw new FindException("Es konnte keine ILagerService-Implementierung gefunden werden.");
         }
     }
-
+    /**
+     * Liefert eine vollständige Liste aller im System gespeicherten Einlieferungen.
+     *
+     * @return Liste von {@link EinlieferungGrenz}-Objekten oder eine leere Liste,
+     *         falls keine Einlieferungen vorhanden sind.
+     * @throws IllegalStateException bei Problemen mit der Datenbankverbindung
+     */
     @Override
     public List<EinlieferungGrenz> getEinlieferungen() {
         List<Einlieferung> entities = iLagerService.getAlleEinlieferungen();
@@ -43,7 +69,14 @@ public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
 
         return result;
     }
-
+    /**
+     * Gibt alle Einlieferungen zurück, die innerhalb des angegebenen Zeitraums liegen.
+     *
+     * @param von Startdatum des gewünschten Zeitraums (inklusiv)
+     * @param bis Enddatum des gewünschten Zeitraums (inklusiv)
+     * @return Liste mit passenden {@link EinlieferungGrenz}-Objekten oder eine leere Liste
+     * @throws IllegalStateException bei Fehlern während des Datenbankzugriffs
+     */
     @Override
     public List<EinlieferungGrenz> getEinlieferungenVonBisDatum(LocalDate von, LocalDate bis) {
         List<Einlieferung> entities = iLagerService.getEinlieferungenByDatum(von, bis);
@@ -55,6 +88,13 @@ public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
 
         return result;
     }
+    /**
+     * Sucht eine spezifische Einlieferung anhand ihrer ID.
+     *
+     * @param id ID der gesuchten Einlieferung
+     * @return Ein passendes {@link EinlieferungGrenz}-Objekt oder {@code null}, wenn keine gefunden wurde
+     * @throws IllegalStateException falls beim Datenbankzugriff ein Fehler auftritt
+     */
 
     @Override
     public EinlieferungGrenz getEinlieferungById(int id) {

@@ -12,6 +12,25 @@ import javax.persistence.EntityManager;
 import java.lang.module.FindException;
 import java.time.LocalDate;
 import java.util.*;
+/**
+ * Diese Klasse implementiert das Interface {@link ILagerSteuerung} und dient
+ * der Steuerung und Abfrage von Lagerverkehren innerhalb des Systems.
+ *
+ * Sie stellt Funktionen zur Verfügung, um:
+ * <ul>
+ *   <li>den gesamten Lagerverkehr zu ermitteln</li>
+ *   <li>Lagerbewegungen in einem definierten Datumsbereich zu filtern</li>
+ *   <li>Lagerorte (nicht im Fokus von /LF120/) optional zurückzugeben</li>
+ * </ul>
+ *
+ * Die Kommunikation mit der Datenhaltung erfolgt über {@link ILagerService},
+ * welcher dynamisch per {@link ServiceLoader} geladen und konfiguriert wird.
+ *
+ * Zuständiger Leistungsfall: <b>/LF120/</b>
+ *
+ * @author Mohamad Nour Hallak
+ * @version 1.0
+ */
 
 public class ILagerSteuerungImpl implements ILagerSteuerung {
 
@@ -30,19 +49,36 @@ public class ILagerSteuerungImpl implements ILagerSteuerung {
             throw new FindException("Es konnte keine ILagerService-Implementierung gefunden werden.");
         }
     }
-
+    /**
+     * Liefert eine vollständige Liste aller im System gespeicherten Lagerverkehre.
+     *
+     * @return Liste mit {@link LagerverkehrGrenz}-Objekten oder eine leere Liste
+     * @throws IllegalStateException bei Problemen mit dem EntityManager oder persistenter Speicherung
+     */
     @Override
     public List<LagerverkehrGrenz> getLagerverkehre() {
         List<Lagerverkehr> entities = iLagerService.getGesamtLagerverkehr();
         return convertToGrenzList(entities);
     }
-
+    /**
+     * Ruft sämtliche Lagerverkehre ab, die im angegebenen Zeitraum stattgefunden haben.
+     *
+     * @param von Startdatum (inklusiv)
+     * @param bis Enddatum (inklusiv)
+     * @return Liste mit {@link LagerverkehrGrenz}-Objekten oder eine leere Liste, wenn keine vorhanden
+     * @throws IllegalStateException bei fehlender Datenbankverbindung oder Datenbankfehlern
+     */
     @Override
     public List<LagerverkehrGrenz> getLagerverkehrVonBisDatum(LocalDate von, LocalDate bis) {
         List<Lagerverkehr> entities = iLagerService.getLagerverkehrByDatum(von, bis);
         return convertToGrenzList(entities);
     }
-
+    /**
+     * Gibt eine Liste der verfügbaren Lagerorte zurück.
+     * Da diese Methode laut /LF120/ nicht gefordert ist, wird eine leere Liste geliefert.
+     *
+     * @return Leere Liste von {@link LagerortGrenz}
+     */
     @Override
     public List<LagerortGrenz> getLagerorte() {
         // Nicht Teil von /LF120/ -> leere Liste zurückgeben

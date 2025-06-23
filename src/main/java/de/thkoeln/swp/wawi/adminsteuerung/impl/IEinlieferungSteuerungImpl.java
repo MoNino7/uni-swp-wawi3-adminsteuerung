@@ -12,47 +12,32 @@ import de.thkoeln.swp.wawi.wawidbmodel.services.IDatabase;
 import javax.persistence.EntityManager;
 import java.lang.module.FindException;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.ServiceLoader;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.*;
 
 public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
-
-    private static final Logger LOGGER = Logger.getLogger(IEinlieferungSteuerungImpl.class.getName());
 
     private final EntityManager em;
     private ILagerService iLagerService;
 
     public IEinlieferungSteuerungImpl() {
-        LOGGER.log(Level.FINE, "Konstruktor IEinlieferungSteuerungImpl");
         IDatabase db = new IDatabaseImpl();
         em = db.getEntityManager();
 
-        boolean loadError = false;
         Iterator<ILagerService> iterator = ServiceLoader.load(ILagerService.class).iterator();
         if (iterator.hasNext()) {
             iLagerService = iterator.next();
             iLagerService.setEntityManager(em);
         } else {
-            LOGGER.log(Level.SEVERE, "ILagerService-Implementierung wurde nicht gefunden !!!");
-            loadError = true;
-        }
-
-        if (loadError) {
-            LOGGER.log(Level.SEVERE, "IEinlieferungSteuerungImpl: mindestens eine Datenhaltung-Implementierung konnte nicht gefunden werden");
-            throw new FindException("Es konnte keine ILagerService-Implementierung gefunden werden");
+            throw new FindException("Es konnte keine ILagerService-Implementierung gefunden werden.");
         }
     }
 
     @Override
     public List<EinlieferungGrenz> getEinlieferungen() {
-        List<Einlieferung> einlieferungen = iLagerService.getAlleEinlieferungen();
+        List<Einlieferung> entities = iLagerService.getAlleEinlieferungen();
         List<EinlieferungGrenz> result = new ArrayList<>();
 
-        for (Einlieferung e : einlieferungen) {
+        for (Einlieferung e : entities) {
             result.add(konvertiereZuGrenz(e));
         }
 
@@ -61,10 +46,10 @@ public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
 
     @Override
     public List<EinlieferungGrenz> getEinlieferungenVonBisDatum(LocalDate von, LocalDate bis) {
-        List<Einlieferung> einlieferungen = iLagerService.getEinlieferungenByDatum(von, bis);
+        List<Einlieferung> entities = iLagerService.getEinlieferungenByDatum(von, bis);
         List<EinlieferungGrenz> result = new ArrayList<>();
 
-        for (Einlieferung e : einlieferungen) {
+        for (Einlieferung e : entities) {
             result.add(konvertiereZuGrenz(e));
         }
 
@@ -73,25 +58,35 @@ public class IEinlieferungSteuerungImpl implements IEinlieferungSteuerung {
 
     @Override
     public EinlieferungGrenz getEinlieferungById(int id) {
-        Einlieferung einlieferung = iLagerService.getEinlieferungById(id);
-        return konvertiereZuGrenz(einlieferung);
+        Einlieferung e = iLagerService.getEinlieferungById(id);
+        return konvertiereZuGrenz(e);
     }
-
 
     private EinlieferungGrenz konvertiereZuGrenz(Einlieferung entity) {
         if (entity == null) return null;
 
-        LieferantGrenz lieferantGrenz = null;
         Lieferant lieferant = entity.getLieferant();
-        if (lieferant != null) {
-            lieferantGrenz = new LieferantGrenz(lieferant.getLieferantId());
+        LieferantGrenz lieferantGrenz = (lieferant != null) ? new LieferantGrenz(lieferant.getLieferantId()) : null;
+
+        EinlieferungGrenz grenz = new EinlieferungGrenz();
+        grenz.setEinlieferungId(entity.getEinlieferungId());
+        grenz.setCreated(entity.getCreated());
+        grenz.setGesamtpreis(entity.getGesamtpreis());
+        grenz.setLieferantGrenz(lieferantGrenz);
+
+        // Optional: Lieferpositionen ergänzen, falls du sie brauchst
+        if (entity.getLieferpositionList() != null) {
+            List<de.thkoeln.swp.wawi.steuerungapi.grenz.LieferpositionGrenz> posGrenzList = new ArrayList<>();
+            for (var pos : entity.getLieferpositionList()) {
+                var pGrenz = new de.thkoeln.swp.wawi.steuerungapi.grenz.LieferpositionGrenz();
+                pGrenz.setLieferpositionId(pos.getLieferPositionId());
+                pGrenz.setAnzahl(pos.getAnzahl());
+                pGrenz.setKaufpreis(pos.getKaufpreis());
+                posGrenzList.add(pGrenz);
+            }
+            grenz.setLieferpositionenGrenz(posGrenzList);
         }
 
-        return new EinlieferungGrenz(
-            entity.getEinlieferungId(),
-            entity.getCreated(),
-            entity.getGesamtpreis(),
-            lieferantGrenz
-        );
+        return grenz;
     }
 }
